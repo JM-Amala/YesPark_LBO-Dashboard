@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YesPark — LBO Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:11px;background:#eef2f7;color:#2C3C46}
+
+/* HEADER */
+.hdr{background:#003264;color:#fff;padding:9px 18px;display:flex;align-items:center;justify-content:space-between}
+.hdr-title{font-size:14px;font-weight:bold;letter-spacing:.8px;text-transform:uppercase}
+.hdr-sub{font-size:9px;opacity:.65;margin-top:2px}
+.hdr-note{font-size:9px;color:#C5AE8C;font-style:italic}
+
+/* INPUTS PANEL */
+.inp-bar{background:#2C3C46;padding:8px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;border-bottom:2px solid #C5AE8C}
+.inp-sec{display:flex;gap:6px;align-items:flex-end;padding-right:10px;border-right:1px solid #4a5c67}
+.inp-sec:last-child{border-right:none}
+.inp-sec-lbl{font-size:8px;color:#C5AE8C;font-weight:bold;text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg);margin-right:2px;letter-spacing:.8px}
+.ig{display:flex;flex-direction:column;gap:2px}
+.ig label{font-size:8px;color:#aac4d8;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.ig input{width:68px;padding:3px 5px;border:1px solid #6D8EA3;border-radius:2px;background:#3a4c57;color:#fff;font-size:11px;text-align:right;font-weight:bold}
+.ig input:focus{outline:none;border-color:#C5AE8C;background:#4a5c67}
+
+/* GRID */
+.grid{padding:10px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+/* PANELS */
+.panel{background:#fff;border-radius:3px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ph{background:#003264;color:#fff;padding:5px 9px;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;font-size:10px}
+th{background:#003264;color:#fff;padding:4px 6px;font-weight:normal;font-size:9px;text-align:right}
+th.tl{text-align:left}
+td{padding:3px 6px;border-bottom:1px solid #edf2f7}
+td.tl{text-align:left}
+td.tr{text-align:right}
+tr.tot{background:#003264!important;color:#fff;font-weight:bold}
+tr.tot td{border-bottom:none}
+tr.sub{background:#D6EBFF;font-weight:bold}
+tr.hl{background:#C5AE8C;font-weight:bold}
+tr:nth-child(even) td{background:#f8fbff}
+tr.tot td,tr.sub td,tr.hl td{background:inherit!important}
+.pb{padding:8px 9px}
+
+/* PIE */
+.pie-wrap{width:110px;height:110px;margin:4px auto}
+
+/* BP SECTION */
+.bp-kpis{display:flex;gap:5px;margin-top:7px}
+.bk{flex:1;background:#D6EBFF;border-radius:3px;padding:5px 6px;text-align:center}
+.bk-lbl{font-size:8px;color:#6D8EA3;text-transform:uppercase;margin-bottom:2px}
+.bk-val{font-size:14px;font-weight:bold;color:#003264}
+
+/* EXIT KPIS */
+.kpi-row{display:flex;gap:6px;margin-top:7px}
+.kpi{flex:1;background:#003264;border-radius:3px;padding:7px 6px;text-align:center}
+.kpi-lbl{font-size:8px;color:#aac4d8;text-transform:uppercase;margin-bottom:2px}
+.kpi-val{font-size:20px;font-weight:bold;color:#C5AE8C}
+
+/* SENSITIVITY */
+.sens-wrap{padding:0 14px 14px}
+.sens-inner{background:#fff;border-radius:3px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.sens-hdr{background:#003264;color:#fff;padding:5px 9px;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
+.sens-note{font-size:8px;color:#D6EBFF;font-weight:normal;font-style:italic}
+.sens-sub{padding:4px 9px;background:#f0f4f8;font-size:8px;color:#6D8EA3;border-bottom:1px solid #e0e8f0}
+table.st{width:100%;border-collapse:collapse;font-size:10px}
+table.st th{background:#003264;color:#fff;padding:4px 8px;font-size:9px;text-align:center}
+table.st th.tl{text-align:left}
+table.st td{padding:4px 8px;text-align:center;border:1px solid #e0e8f0}
+table.st td.rl{background:#003264;color:#fff;font-weight:bold;text-align:center}
+table.st tr.base-row td{background:#f5efe4;font-weight:bold}
+table.st td.base-col{background:#eaf3fb}
+table.st tr.base-row td.base-col{background:#C5AE8C!important;color:#003264;font-weight:bold}
+
+.two-col{display:flex;gap:8px}
+.two-col>div{flex:1}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-title">YesPark — Structuration Considerations</div>
+    <div class="hdr-sub">LBO Dashboard interactif &bull; Amala Partners &bull; Avril 2026</div>
+  </div>
+  <div class="hdr-note">Hypothèses modifiables dans la barre ci-dessous</div>
+</div>
+
+<!-- INPUTS -->
+<div class="inp-bar">
+  <div class="inp-sec">
+    <span class="inp-sec-lbl">Valorisation</span>
+    <div class="ig"><label>EBITDA entrée (€m)</label><input type="number" id="ebitda_entry" value="12.5" step="0.1" min="0.1" oninput="update()"></div>
+    <div class="ig"><label>Multiple entrée (x)</label><input type="number" id="mult_entry" value="16.0" step="0.5" min="1" oninput="update()"></div>
+    <div class="ig"><label>Levier dette (x)</label><input type="number" id="levier" value="3.6" step="0.1" min="0" oninput="update()"></div>
+  </div>
+  <div class="inp-sec">
+    <span class="inp-sec-lbl">Cash-out</span>
+    <div class="ig"><label>Management (%)</label><input type="number" id="co_mgmt" value="34" step="1" min="0" max="100" oninput="update()"></div>
+    <div class="ig"><label>Ring Capital (%)</label><input type="number" id="co_ring" value="50" step="1" min="0" max="100" oninput="update()"></div>
+    <div class="ig"><label>Sofiouest (%)</label><input type="number" id="co_sof" value="100" step="1" min="0" max="100" oninput="update()"></div>
+    <div class="ig"><label>Banque des Territoires (%)</label><input type="number" id="co_bdt" value="100" step="1" min="0" max="100" oninput="update()"></div>
+  </div>
+  <div class="inp-sec">
+    <span class="inp-sec-lbl">Business Plan</span>
+    <div class="ig"><label>CAGR GMV (%)</label><input type="number" id="cagr_gmv" value="30.3" step="0.5" min="0" oninput="update()"></div>
+    <div class="ig"><label>CAGR EBITDA (%)</label><input type="number" id="cagr_ebitda" value="20.0" step="0.5" min="0" oninput="update()"></div>
+    <div class="ig"><label>FCF / EBITDA (%)</label><input type="number" id="fcf_conv" value="80" step="1" min="0" max="100" oninput="update()"></div>
+  </div>
+</div>
+
+<!-- GRID ROW 1 -->
+<div class="grid">
+
+  <!-- Panel 1: Pre-deal cap table -->
+  <div class="panel">
+    <div class="ph">Capitalisation avant transaction</div>
+    <div class="pb">
+      <div class="pie-wrap"><canvas id="chart_pre"></canvas></div>
+      <table style="margin-top:6px">
+        <thead><tr><th class="tl">Actionnaire</th><th>Détention</th><th>Valeur (€m)</th></tr></thead>
+        <tbody id="tb_pre"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Panel 2: Proceeds & cash-out -->
+  <div class="panel">
+    <div class="ph">Produits, cash-out &amp; réinvestissement</div>
+    <div class="pb">
+      <table>
+        <thead><tr><th class="tl">Actionnaire</th><th>Produits (€m)</th><th>Cash-out %</th><th>Cash-out (€m)</th><th>Réinvest. (€m)</th></tr></thead>
+        <tbody id="tb_proc"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Panel 3: Uses / Sources -->
+  <div class="panel">
+    <div class="ph">Emplois / Ressources</div>
+    <div class="pb">
+      <div class="two-col">
+        <div>
+          <table>
+            <thead><tr><th class="tl" colspan="2">Emplois</th><th>x EBITDA</th></tr></thead>
+            <tbody id="tb_uses"></tbody>
+          </table>
+        </div>
+        <div>
+          <table>
+            <thead><tr><th class="tl" colspan="2">Ressources</th><th>x EBITDA</th></tr></thead>
+            <tbody id="tb_src"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- GRID ROW 2 -->
+<div class="grid" style="padding-top:0">
+
+  <!-- Panel 4: Post-deal cap table -->
+  <div class="panel">
+    <div class="ph">Capitalisation après transaction</div>
+    <div class="pb">
+      <div class="pie-wrap"><canvas id="chart_post"></canvas></div>
+      <table style="margin-top:6px">
+        <thead><tr><th class="tl">Actionnaire</th><th>Détention</th><th>Investi (€m)</th><th>x EBITDA</th></tr></thead>
+        <tbody id="tb_post"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Panel 5: BP Assumptions -->
+  <div class="panel">
+    <div class="ph">Business Plan — Projections FY27–FY31</div>
+    <div class="pb">
+      <table>
+        <thead><tr>
+          <th class="tl">€m</th>
+          <th>FY27</th><th>FY28</th><th>FY29</th><th>FY30</th><th>FY31</th>
+        </tr></thead>
+        <tbody id="tb_bp"></tbody>
+      </table>
+      <div class="bp-kpis">
+        <div class="bk"><div class="bk-lbl">CAGR GMV</div><div class="bk-val" id="disp_gmv">—</div></div>
+        <div class="bk"><div class="bk-lbl">CAGR EBITDA</div><div class="bk-val" id="disp_ebitda_cagr">—</div></div>
+        <div class="bk"><div class="bk-lbl">Conv. FCF</div><div class="bk-val" id="disp_fcf">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 6: Exit -->
+  <div class="panel">
+    <div class="ph">Sortie — 31 décembre 2031</div>
+    <div class="pb">
+      <table>
+        <tbody id="tb_exit"></tbody>
+      </table>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-lbl">TRI Projet</div><div class="kpi-val" id="kpi_irr">—</div></div>
+        <div class="kpi"><div class="kpi-lbl">MoM Projet</div><div class="kpi-val" id="kpi_mom">—</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SENSITIVITY TABLE -->
+<div class="sens-wrap">
+  <div class="sens-inner">
+    <div class="sens-hdr">
+      Sensibilité — Quelle EV à l'entrée pour l'exit attendu ?
+      <span class="sens-note">(1) Hypothèse de dette nulle à l'entrée</span>
+    </div>
+    <div class="sens-sub">
+      Lignes : MoM projet cible &bull; Colonnes : Multiple xEBITDA à la sortie &bull; Valeurs : EV à l'entrée nécessaire (€m) &bull;
+      <span style="color:#C5AE8C;font-weight:bold">■</span> Cas central
+    </div>
+    <div style="padding:8px 9px"><table class="st" id="sens_table"></table></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONSTANTS
+// ============================================================
+const TXN_COSTS = 3.0;
+const EXIT_MULT_BASE = 15.0;
+const N = 5;               // holding years
+const RATE_A = 0.042;      // Euribor 2.2% + margin 2.0%
+const RATE_B = 0.047;      // Euribor 2.2% + margin 2.5%
+const SA_PCT = 0.70;
+const SB_PCT = 0.30;
+const DA_PCT = 0.100;      // D&A / EBITDA (approx. constant)
+const FEE_AMORT = 0.5;     // transaction fee amortisation €0.5m/yr
+const TAX = 0.25;
+const AMORT_YRS = 6;
+
+// Pre-deal ownership (fixed)
+const OWN = { mgmt: 0.50, ring: 0.20, bdt: 0.25, sof: 0.05 };
+const GMV0 = 78.2;   // FY27 GMV base
+
+// Sensitivity axes
+const MOM_ROWS = [2.0, 2.5, 3.0, 3.5, 4.0];
+const EXIT_COLS = [14.0, 14.5, 15.0, 15.5, 16.0];
+
+// Chart instances
+let chPre = null, chPost = null;
+
+// ============================================================
+// HELPERS
+// ============================================================
+const p1 = v => v.toFixed(1);
+const p2 = v => v.toFixed(2);
+const pct = v => (v * 100).toFixed(1) + '%';
+const mx = v => v.toFixed(1) + 'x';
+const dash = v => v === 0 ? '—' : p1(v);
+const euros = v => '€' + p1(v) + 'm';
+
+// ============================================================
+// COMPUTE MODEL
+// ============================================================
+function model() {
+  const g = id => parseFloat(document.getElementById(id).value) || 0;
+
+  const ebitda   = g('ebitda_entry') || 12.5;
+  const mult     = g('mult_entry')   || 16.0;
+  const levier   = g('levier')       || 3.6;
+  const co_mgmt  = g('co_mgmt')  / 100;
+  const co_ring  = g('co_ring')  / 100;
+  const co_sof   = g('co_sof')   / 100;
+  const co_bdt   = g('co_bdt')   / 100;
+  const cagr_gmv   = g('cagr_gmv')   / 100;
+  const cagr_ebitda= g('cagr_ebitda') / 100;
+  const fcf_conv   = g('fcf_conv')   / 100;
+
+  // ---- Entry ----
+  const ev = ebitda * mult;
+  const debt = ebitda * levier;
+  const total_uses = ev + TXN_COSTS;
+  const equity = total_uses - debt;
+
+  // Debt split
+  const sa = debt * SA_PCT;
+  const sb = debt * SB_PCT;
+  const sa_repay = sa / AMORT_YRS;
+
+  // ---- Pre-deal proceeds ----
+  const proc = {
+    mgmt: OWN.mgmt * ev,
+    ring: OWN.ring * ev,
+    bdt:  OWN.bdt  * ev,
+    sof:  OWN.sof  * ev,
+  };
+
+  // ---- Reinvestment ----
+  const reinv = {
+    mgmt: proc.mgmt * (1 - co_mgmt),
+    ring: proc.ring * (1 - co_ring),
+    bdt:  proc.bdt  * (1 - co_bdt),
+    sof:  proc.sof  * (1 - co_sof),
+  };
+  const total_reinv = reinv.mgmt + reinv.ring + reinv.bdt + reinv.sof;
+  const new_inv = equity - total_reinv;
+
+  // ---- Cash-out amounts ----
+  const cout = {
+    mgmt: proc.mgmt * co_mgmt,
+    ring: proc.ring * co_ring,
+    bdt:  proc.bdt  * co_bdt,
+    sof:  proc.sof  * co_sof,
+  };
+
+  // ---- Business Plan ----
+  const bp = [];
+  for (let t = 0; t < 5; t++) {
+    const e = ebitda * Math.pow(1 + cagr_ebitda, t);
+    const gmv = GMV0 * Math.pow(1 + cagr_gmv, t);
+    bp.push({ yr: 2027 + t, ebitda: e, gmv, fcf: e * fcf_conv });
+  }
+
+  // ---- Debt schedule & cash accumulation ----
+  let cash = 0;
+  let sa_out = sa;
+  for (let t = 0; t < N; t++) {
+    const e = bp[t].ebitda;
+    const fcf_gross = e * fcf_conv;
+    const interest = sa_out * RATE_A + sb * RATE_B;
+    const taxable = Math.max(0, e - e * DA_PCT - interest - FEE_AMORT);
+    const tax = taxable * TAX;
+    cash += fcf_gross - interest - tax - sa_repay;
+    sa_out -= sa_repay;
+  }
+  const debt_rem = sa_out + sb;
+  const net_cash = cash - debt_rem;   // positive = net cash
+
+  // ---- Exit ----
+  const exit_ebitda = ebitda * Math.pow(1 + cagr_ebitda, N);
+  const exit_ev = exit_ebitda * EXIT_MULT_BASE;
+  const eqv = exit_ev + net_cash;
+
+  // ---- Returns ----
+  const mom = eqv / equity;
+  const irr = Math.pow(mom, 1 / N) - 1;
+
+  return {
+    ebitda, mult, levier, co_mgmt, co_ring, co_sof, co_bdt,
+    cagr_gmv, cagr_ebitda, fcf_conv,
+    ev, debt, sa, sb, total_uses, equity,
+    proc, cout, reinv, total_reinv, new_inv,
+    bp,
+    exit_ebitda, exit_ev, net_cash, eqv,
+    mom, irr,
+  };
+}
+
+// ============================================================
+// UPDATE UI
+// ============================================================
+function update() {
+  const m = model();
+
+  // ---- Pre-deal cap table ----
+  const pre_rows = [
+    ['Management',            OWN.mgmt, m.ev * OWN.mgmt],
+    ['Ring Capital',          OWN.ring, m.ev * OWN.ring],
+    ['Banque des Territoires',OWN.bdt,  m.ev * OWN.bdt],
+    ['Sofiouest',             OWN.sof,  m.ev * OWN.sof],
+  ];
+  document.getElementById('tb_pre').innerHTML =
+    pre_rows.map(([n, p, v]) =>
+      `<tr><td class="tl">${n}</td><td class="tr">${pct(p)}</td><td class="tr">${p1(v)}</td></tr>`
+    ).join('') +
+    `<tr class="tot"><td class="tl">Total</td><td class="tr">100.0%</td><td class="tr">${p1(m.ev)}</td></tr>`;
+
+  pie('chart_pre', 'chPre', pre_rows.map(r => r[0]), pre_rows.map(r => r[1] * 100),
+      ['#003264','#6D8EA3','#C5AE8C','#2C3C46']);
+
+  // ---- Proceeds & cash-out ----
+  const proc_rows = [
+    ['Management',            m.proc.mgmt, m.co_mgmt, m.cout.mgmt, m.reinv.mgmt],
+    ['Ring Capital',          m.proc.ring, m.co_ring, m.cout.ring, m.reinv.ring],
+    ['Banque des Territoires',m.proc.bdt,  m.co_bdt,  m.cout.bdt,  m.reinv.bdt],
+    ['Sofiouest',             m.proc.sof,  m.co_sof,  m.cout.sof,  m.reinv.sof],
+  ];
+  const tot_cout = proc_rows.reduce((s, r) => s + r[3], 0);
+  const tot_reinv = proc_rows.reduce((s, r) => s + r[4], 0);
+  document.getElementById('tb_proc').innerHTML =
+    proc_rows.map(([n, pr, co, ct, rv]) =>
+      `<tr><td class="tl">${n}</td><td class="tr">${p1(pr)}</td><td class="tr">${pct(co)}</td>
+       <td class="tr">${p1(ct)}</td><td class="tr">${rv > 0.05 ? p1(rv) : '—'}</td></tr>`
+    ).join('') +
+    `<tr class="tot"><td class="tl">Total</td><td class="tr">${p1(m.ev)}</td><td></td>
+     <td class="tr">${p1(tot_cout)}</td><td class="tr">${p1(tot_reinv)}</td></tr>`;
+
+  // ---- Uses ----
+  document.getElementById('tb_uses').innerHTML = `
+    <tr><td class="tl">Valeur des titres</td><td class="tr">${p1(m.ev)}</td><td class="tr">${mx(m.mult)}</td></tr>
+    <tr><td class="tl">DFN nette</td><td class="tr">—</td><td class="tr">—</td></tr>
+    <tr class="sub"><td class="tl">EV</td><td class="tr">${p1(m.ev)}</td><td class="tr">${mx(m.mult)}</td></tr>
+    <tr><td class="tl">Cash @closing</td><td class="tr">—</td><td class="tr">—</td></tr>
+    <tr><td class="tl">Frais de transaction</td><td class="tr">${p1(TXN_COSTS)}</td><td class="tr">${p2(TXN_COSTS/m.ebitda)}x</td></tr>
+    <tr class="tot"><td class="tl">Total</td><td class="tr">${p1(m.total_uses)}</td><td class="tr">${p2(m.total_uses/m.ebitda)}x</td></tr>`;
+
+  // ---- Sources ----
+  let src_html = `
+    <tr><td class="tl">Senior A</td><td class="tr">${p1(m.sa)}</td><td class="tr">${p2(m.sa/m.ebitda)}x</td></tr>
+    <tr><td class="tl">Senior B</td><td class="tr">${p1(m.sb)}</td><td class="tr">${p2(m.sb/m.ebitda)}x</td></tr>
+    <tr class="sub"><td class="tl">Total dette</td><td class="tr">${p1(m.debt)}</td><td class="tr">${mx(m.levier)}</td></tr>
+    <tr><td class="tl">Management</td><td class="tr">${p1(m.reinv.mgmt)}</td><td class="tr">${p2(m.reinv.mgmt/m.ebitda)}x</td></tr>
+    <tr><td class="tl">Ring Capital</td><td class="tr">${p1(m.reinv.ring)}</td><td class="tr">${p2(m.reinv.ring/m.ebitda)}x</td></tr>`;
+  if (m.reinv.bdt > 0.05)
+    src_html += `<tr><td class="tl">Banque des Territoires</td><td class="tr">${p1(m.reinv.bdt)}</td><td class="tr">${p2(m.reinv.bdt/m.ebitda)}x</td></tr>`;
+  if (m.reinv.sof > 0.05)
+    src_html += `<tr><td class="tl">Sofiouest</td><td class="tr">${p1(m.reinv.sof)}</td><td class="tr">${p2(m.reinv.sof/m.ebitda)}x</td></tr>`;
+  src_html += `
+    <tr><td class="tl">Nouvel investisseur</td><td class="tr">${p1(m.new_inv)}</td><td class="tr">${p2(m.new_inv/m.ebitda)}x</td></tr>
+    <tr class="sub"><td class="tl">Total equity</td><td class="tr">${p1(m.equity)}</td><td class="tr">${p2(m.equity/m.ebitda)}x</td></tr>
+    <tr class="tot"><td class="tl">Total</td><td class="tr">${p1(m.total_uses)}</td><td class="tr">${p2(m.total_uses/m.ebitda)}x</td></tr>`;
+  document.getElementById('tb_src').innerHTML = src_html;
+
+  // ---- Post-deal cap table ----
+  const post_rows = [
+    ['Management',    m.reinv.mgmt, m.reinv.mgmt / m.equity],
+    ['Ring Capital',  m.reinv.ring, m.reinv.ring / m.equity],
+    ...(m.reinv.bdt > 0.05  ? [['Banque des Territoires', m.reinv.bdt,  m.reinv.bdt  / m.equity]] : []),
+    ...(m.reinv.sof > 0.05  ? [['Sofiouest',              m.reinv.sof,  m.reinv.sof  / m.equity]] : []),
+    ['Nouvel investisseur', m.new_inv, m.new_inv / m.equity],
+  ];
+  document.getElementById('tb_post').innerHTML =
+    post_rows.map(([n, inv, p]) =>
+      `<tr><td class="tl">${n}</td><td class="tr">${pct(p)}</td><td class="tr">${p1(inv)}</td><td class="tr">${p2(inv/m.ebitda)}x</td></tr>`
+    ).join('') +
+    `<tr class="tot"><td class="tl">Total</td><td class="tr">100.0%</td><td class="tr">${p1(m.equity)}</td><td class="tr">${p2(m.equity/m.ebitda)}x</td></tr>`;
+
+  const pie_colors_post = ['#003264','#6D8EA3','#C5AE8C','#2C3C46','#4a7a9b'].slice(0, post_rows.length);
+  pie('chart_post', 'chPost', post_rows.map(r => r[0]), post_rows.map(r => r[2] * 100), pie_colors_post);
+
+  // ---- Business Plan ----
+  const bp_rows_def = [
+    { lbl: 'GMV (€m)',          fn: y => p1(y.gmv) },
+    { lbl: 'EBITDA (€m)',       fn: y => p1(y.ebitda), cls: 'sub' },
+    { lbl: 'Marge EBITDA',      fn: y => pct(y.ebitda / y.gmv) },
+    { lbl: 'FCF (€m)',          fn: y => p1(y.fcf) },
+    { lbl: 'Conv. FCF/EBITDA',  fn: y => pct(y.fcf / y.ebitda) },
+  ];
+  document.getElementById('tb_bp').innerHTML = bp_rows_def.map(r =>
+    `<tr${r.cls ? ` class="${r.cls}"` : ''}><td class="tl">${r.lbl}</td>${m.bp.map(y => `<td class="tr">${r.fn(y)}</td>`).join('')}</tr>`
+  ).join('');
+  document.getElementById('disp_gmv').textContent        = '+' + pct(m.cagr_gmv);
+  document.getElementById('disp_ebitda_cagr').textContent = '+' + pct(m.cagr_ebitda);
+  document.getElementById('disp_fcf').textContent         = pct(m.fcf_conv);
+
+  // ---- Exit ----
+  const net_debt_sign = m.net_cash >= 0
+    ? `Trésorerie nette : ${p1(m.net_cash)}`
+    : `Dette nette : ${p1(-m.net_cash)}`;
+  document.getElementById('tb_exit').innerHTML = `
+    <tr><td class="tl">EBITDA de sortie (€m)</td><td class="tr">${p1(m.exit_ebitda)}</td></tr>
+    <tr><td class="tl">Multiple xEBITDA sortie</td><td class="tr">${mx(EXIT_MULT_BASE)}</td></tr>
+    <tr class="sub"><td class="tl">EV sortie (€m)</td><td class="tr">${p1(m.exit_ev)}</td></tr>
+    <tr><td class="tl">${net_debt_sign} (€m)</td><td class="tr">${m.net_cash >= 0 ? '+' : ''}${p1(m.net_cash)}</td></tr>
+    <tr class="hl"><td class="tl">EqV sortie (€m)</td><td class="tr">${p1(m.eqv)}</td></tr>`;
+  document.getElementById('kpi_irr').textContent = (m.irr * 100).toFixed(1) + '%';
+  document.getElementById('kpi_mom').textContent = m.mom.toFixed(2) + 'x';
+
+  // ---- Sensitivity table ----
+  // Base case: closest MoM row to current MoM and exit col 15.0x (col index 2)
+  const base_mom_idx = MOM_ROWS.reduce((bi, v, i) =>
+    Math.abs(v - m.mom) < Math.abs(MOM_ROWS[bi] - m.mom) ? i : bi, 0);
+  const base_col_idx = EXIT_COLS.indexOf(EXIT_MULT_BASE);
+
+  let th_html = `<thead><tr><th class="tl">MoM cible</th>`;
+  EXIT_COLS.forEach(c => th_html += `<th>${mx(c)}</th>`);
+  th_html += '</tr></thead>';
+
+  let tb_html = '<tbody>';
+  MOM_ROWS.forEach((mom_t, ri) => {
+    const is_base_row = (ri === base_mom_idx);
+    tb_html += `<tr${is_base_row ? ' class="base-row"' : ''}>`;
+    tb_html += `<td class="rl">${mx(mom_t)}</td>`;
+    EXIT_COLS.forEach((em, ci) => {
+      const eqv_col = m.exit_ebitda * em + m.net_cash;
+      const ev_needed = eqv_col / mom_t + m.debt;
+      const is_base_col = (ci === base_col_idx);
+      tb_html += `<td${is_base_col && !is_base_row ? ' class="base-col"' : ''}>${p1(ev_needed)}</td>`;
+    });
+    tb_html += '</tr>';
+  });
+  tb_html += '</tbody>';
+  document.getElementById('sens_table').innerHTML = th_html + tb_html;
+}
+
+// ============================================================
+// PIE CHART HELPER
+// ============================================================
+function pie(canvasId, varName, labels, data, colors) {
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  // Destroy old chart stored on the element
+  if (document.getElementById(canvasId)._chart) {
+    document.getElementById(canvasId)._chart.destroy();
+  }
+  const ch = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: colors, borderWidth: 1, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.label}: ${ctx.parsed.toFixed(1)}%`
+          }
+        }
+      },
+      cutout: '55%'
+    }
+  });
+  document.getElementById(canvasId)._chart = ch;
+}
+
+// Initial render
+update();
+</script>
+</body>
+</html>
